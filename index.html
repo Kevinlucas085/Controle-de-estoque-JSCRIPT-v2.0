@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle de Estoque (Demo)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Tela de login simulada -->
+  <div id="telaLogin" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-header">
+        <h2>Controle de Estoque</h2>
+        <p>Versão de demonstração com dados locais</p>
+      </div>
+
+      <div class="aviso-demo">
+        Modo demo: os dados são fictícios e ficam salvos apenas no navegador (localStorage).
+      </div>
+
+      <form id="formLogin">
+        <div class="field espaco-mb-14">
+          <label for="loginEmail">E-mail</label>
+          <input type="email" id="loginEmail" required value="visitante@demo.com" autocomplete="username">
+        </div>
+        <div class="field espaco-mb-18">
+          <label for="loginSenha">Senha</label>
+          <input type="password" id="loginSenha" required value="123456" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn-primary btn-full">Entrar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sistema principal -->
+  <div id="sistema" class="container" style="display: none;">
+    <header>
+      <div class="brand">
+        <h1>
+          <span class="dot"></span>
+          Controle de Estoque
+          <span class="tag-modo">Demo Local</span>
+        </h1>
+        <p>Cadastro, filtragem por período e baixa de produção</p>
+      </div>
+      <div class="header-actions">
+        <span class="user-pill" id="usuarioLogado">visitante@demo.com</span>
+        <button id="btnResetar" type="button" title="Restaurar dados iniciais">Resetar</button>
+        <button id="btnBackupJson" type="button">Backup JSON</button>
+        <button id="btnImportarJson" type="button">Importar JSON</button>
+        <input type="file" id="inputImportarJson" accept=".json" style="display:none">
+        <button id="btnExportarCsv" type="button" class="btn-primary">Exportar CSV</button>
+        <button id="btnSair" type="button" class="btn-danger">Sair</button>
+      </div>
+    </header>
+
+    <!-- Formulário de cadastro / edição -->
+    <section class="panel">
+      <div class="panel-title">
+        <span id="tituloForm">Nova Entrada</span>
+        <span id="seloEdicao" class="badge badge-warn" style="display:none;">Editando</span>
+      </div>
+
+      <form id="formEstoque">
+        <input type="hidden" id="editId" value="">
+
+        <div class="section-divider">Produto</div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="sku">SKU / Código *</label>
+            <input type="text" id="sku" required placeholder="Auto">
+          </div>
+          <div class="field span-2">
+            <label for="nome">Nome do Produto *</label>
+            <input type="text" id="nome" required placeholder="Ex: Filé de Frango Congelado">
+          </div>
+          <div class="field">
+            <label for="categoria">Categoria *</label>
+            <select id="categoria" required>
+              <option value="Alimentos">Alimentos</option>
+              <option value="Bebidas">Bebidas</option>
+              <option value="Condimentos">Condimentos</option>
+              <option value="Embalagens">Embalagens</option>
+              <option value="Limpeza">Limpeza</option>
+              <option value="Insumos">Insumos</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="quantidade">Quantidade *</label>
+            <input type="number" id="quantidade" min="0" step="0.01" required placeholder="0">
+          </div>
+          <div class="field">
+            <label for="unidade">Unidade</label>
+            <select id="unidade">
+              <option value="un">un</option>
+              <option value="kg">kg</option>
+              <option value="g">g</option>
+              <option value="L">L</option>
+              <option value="cx">cx</option>
+              <option value="pct">pct</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="valorUnitario">Valor Unitário (R$) *</label>
+            <input type="number" id="valorUnitario" min="0" step="0.01" required placeholder="0.00">
+          </div>
+          <div class="field">
+            <label for="fornecedor">Fornecedor</label>
+            <input type="text" id="fornecedor" placeholder="Nome do fornecedor">
+          </div>
+          <div class="field">
+            <label for="lote">Lote</label>
+            <input type="text" id="lote" placeholder="Ex: L26-01">
+          </div>
+          <div class="field">
+            <label for="dataEntrada">Data de Entrada *</label>
+            <input type="date" id="dataEntrada" required>
+          </div>
+          <div class="field">
+            <label for="dataValidade">Data de Validade</label>
+            <input type="date" id="dataValidade">
+          </div>
+        </div>
+
+        <div class="section-divider">Dados Fiscais e Fabricação</div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="nfNumero">Nota Fiscal (NF-e)</label>
+            <input type="text" id="nfNumero" placeholder="Ex: 000123456">
+          </div>
+          <div class="field">
+            <label for="nfSerie">Série</label>
+            <input type="text" id="nfSerie" placeholder="Ex: 1">
+          </div>
+          <div class="field">
+            <label for="nfEmissao">Emissão da NF</label>
+            <input type="date" id="nfEmissao">
+          </div>
+          <div class="field">
+            <label for="dataFabricacao">Fabricação</label>
+            <input type="date" id="dataFabricacao">
+          </div>
+          <div class="field span-2">
+            <label for="nfChave">Chave de Acesso NF-e (44 dígitos)</label>
+            <input type="text" id="nfChave" maxlength="44" placeholder="Somente números">
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-top:12px;">
+          <div class="field span-2">
+            <label for="observacoes">Observações / Histórico de Baixas</label>
+            <textarea id="observacoes" rows="2" placeholder="Local de armazenamento, condições da entrega, etc."></textarea>
+          </div>
+        </div>
+
+        <div id="avisoDatas" class="date-warning"></div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" id="btnSalvar">Salvar</button>
+          <button type="button" id="btnLimpar">Limpar</button>
+          <button type="button" id="btnCancelarEdicao" style="display:none;">Cancelar edição</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Resumo, filtros e tabela -->
+    <section class="panel">
+      <div class="panel-title">
+        <span>Estoque e Resumo</span>
+        <span id="contadorItens" class="badge badge-neutral">0 itens</span>
+      </div>
+
+      <div class="period-bar">
+        <div class="period-tabs">
+          <button type="button" class="period-btn active" data-periodo="all">Geral</button>
+          <button type="button" class="period-btn" data-periodo="year">Anual</button>
+          <button type="button" class="period-btn" data-periodo="month">Mensal</button>
+          <button type="button" class="period-btn" data-periodo="day">Diário</button>
+        </div>
+        <span class="period-label" id="labelPeriodo">Período: Geral</span>
+      </div>
+
+      <div class="dashboard">
+        <div class="stat-card">
+          <div class="stat-label">Lotes no filtro</div>
+          <div class="stat-value" id="statProdutos">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Saldo somado</div>
+          <div class="stat-value" id="statUnidades">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Valor em estoque</div>
+          <div class="stat-value" id="statValor">R$&nbsp;0,00</div>
+        </div>
+        <div class="stat-card warn">
+          <div class="stat-label">A vencer (30d)</div>
+          <div class="stat-value" id="statAVencer">0</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-label">Vencidos</div>
+          <div class="stat-value" id="statVencidos">0</div>
+        </div>
+      </div>
+
+      <div class="filters">
+        <div class="field search-box">
+          <label for="filtroBusca">Buscar (nome, SKU, lote, fornecedor, NF)</label>
+          <input type="text" id="filtroBusca" placeholder="Digite para filtrar...">
+        </div>
+        <div class="field">
+          <label for="filtroCategoria">Categoria</label>
+          <select id="filtroCategoria">
+            <option value="">Todas</option>
+            <option value="Alimentos">Alimentos</option>
+            <option value="Bebidas">Bebidas</option>
+            <option value="Condimentos">Condimentos</option>
+            <option value="Embalagens">Embalagens</option>
+            <option value="Limpeza">Limpeza</option>
+            <option value="Insumos">Insumos</option>
+            <option value="Outros">Outros</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filtroStatus">Validade</label>
+          <select id="filtroStatus">
+            <option value="">Todos</option>
+            <option value="ok">Regular</option>
+            <option value="warn">A vencer (30d)</option>
+            <option value="danger">Vencido</option>
+            <option value="none">Sem validade</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filtroDia">Dia</label>
+          <select id="filtroDia"><option value="">Todos</option></select>
+        </div>
+        <div class="field">
+          <label for="filtroMes">Mês</label>
+          <select id="filtroMes">
+            <option value="">Todos</option>
+            <option value="01">Janeiro</option>
+            <option value="02">Fevereiro</option>
+            <option value="03">Março</option>
+            <option value="04">Abril</option>
+            <option value="05">Maio</option>
+            <option value="06">Junho</option>
+            <option value="07">Julho</option>
+            <option value="08">Agosto</option>
+            <option value="09">Setembro</option>
+            <option value="10">Outubro</option>
+            <option value="11">Novembro</option>
+            <option value="12">Dezembro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filtroAno">Ano</label>
+          <select id="filtroAno"><option value="">Todos</option></select>
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <label>&nbsp;</label>
+          <button type="button" id="btnLimparFiltros">Limpar filtros</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="sku">SKU</th>
+              <th data-sort="nome">Produto</th>
+              <th data-sort="categoria">Categoria</th>
+              <th data-sort="nfNumero">NF-e</th>
+              <th data-sort="dataEntrada">Entrada</th>
+              <th data-sort="dataFabricacao">Fabricação</th>
+              <th data-sort="dataValidade">Validade</th>
+              <th data-sort="quantidade">Saldo</th>
+              <th data-sort="total">Total</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="corpoTabela"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal de baixa -->
+  <div class="modal-backdrop" id="modalBaixa">
+    <div class="modal modal-curto">
+      <h3>Registrar Baixa</h3>
+      <p id="baixaTitulo" class="texto-destaque"></p>
+
+      <form id="formBaixa">
+        <div class="baixa-preview">
+          <div>
+            <div class="mini-label">Saldo atual</div>
+            <strong id="baixaSaldoAtual" class="cor-info">0</strong>
+          </div>
+          <div class="seta">→</div>
+          <div style="text-align:right;">
+            <div class="mini-label">Novo saldo</div>
+            <strong id="baixaSaldoNovo" class="cor-warn">0</strong>
+          </div>
+        </div>
+
+        <div class="field espaco-mb-12">
+          <label for="baixaQtd">Quantidade retirada *</label>
+          <input type="number" id="baixaQtd" min="0.01" step="0.01" required placeholder="Ex: 10">
+        </div>
+
+        <div class="field espaco-mb-12">
+          <label for="baixaData">Data da saída *</label>
+          <input type="date" id="baixaData" required>
+        </div>
+
+        <div class="field espaco-mb-16">
+          <label for="baixaMotivo">Motivo / Produção</label>
+          <input type="text" id="baixaMotivo" placeholder="Ex: Produção da manhã">
+        </div>
+
+        <div class="modal-acoes">
+          <button type="button" id="btnCancelarBaixa">Cancelar</button>
+          <button type="submit" class="btn-warn">Confirmar baixa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de detalhes -->
+  <div class="modal-backdrop" id="modalDetalhes">
+    <div class="modal">
+      <h3>Detalhes do Item</h3>
+      <div class="detail-grid" id="conteudoDetalhes"></div>
+      <div class="modal-acoes">
+        <button type="button" class="btn-primary" id="btnFecharDetalhes">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de exclusão -->
+  <div class="modal-backdrop" id="modalExcluir">
+    <div class="modal modal-curto">
+      <h3>Excluir Registro</h3>
+      <p id="textoExcluir" class="texto-suave"></p>
+      <div class="modal-acoes">
+        <button type="button" id="btnCancelarExcluir">Cancelar</button>
+        <button type="button" class="btn-danger" id="btnConfirmarExcluir">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toasts"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
